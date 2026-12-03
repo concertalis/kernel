@@ -2,7 +2,27 @@ name: CI
 
 on:
   push:
+    # Only a change that can alter a Go result starts the matrix. Markdown,
+    # docs, workflows and licence files cannot, and a release tag points at a
+    # commit that already passed here.
+    paths-ignore:
+      - '**.md'
+      - 'docs/**'
+      - '.github/**'
+      - 'LICENSE'
+      - 'zensical.toml'
+      - 'pyproject.toml'
+      - 'uv.lock'
   pull_request:
+    paths-ignore:
+      - '**.md'
+      - 'docs/**'
+      - '.github/**'
+      - 'LICENSE'
+      - 'zensical.toml'
+      - 'pyproject.toml'
+      - 'uv.lock'
+  workflow_dispatch:
 
 # A newer commit supersedes the run it replaces.
 concurrency:
