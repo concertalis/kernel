@@ -12,6 +12,7 @@ import (
 	"path/filepath"
 	"strings"
 	"sync/atomic"
+	"time"
 
 	"github.com/concertalis/kernel"
 )
@@ -112,23 +113,57 @@ func lifecycle(r Reporter, newBundle func() kernel.Bundle) {
 	}
 }
 
+// returnTimeout is how long a hook may take to return after its context ends.
+const returnTimeout = 5 * time.Second
+
 func cancellation(r Reporter, newBundle func() kernel.Bundle) {
 	r.Helper()
-	k, err := kernel.New(withRequirements(newBundle()), kernel.Options{})
-	if err != nil {
-		r.Errorf("Cancellation: New: %v", err)
+	for _, name := range []string{"Instantiate", "Start", "Ready"} {
+		cancelDuring(r, newBundle(), name)
+	}
+}
+
+// cancelDuring cancels the start just before the named hook runs. The hook must
+// return in time, and the bundle must then clean up without an error.
+func cancelDuring(r Reporter, bundle kernel.Bundle, name string) {
+	r.Helper()
+	hook := map[string]*kernel.HookFunc{
+		"Instantiate": &bundle.Hooks.Instantiate,
+		"Start":       &bundle.Hooks.Start,
+		"Ready":       &bundle.Hooks.Ready,
+	}[name]
+	original := *hook
+	if original == nil {
 		return
 	}
 	ctx, cancel := context.WithCancel(context.Background())
-	cancel()
-	err = k.Start(ctx)
-	if err == nil {
-		r.Errorf("Cancellation: Start with a cancelled context returned nil")
-	} else if !errors.Is(err, context.Canceled) {
-		r.Errorf("Cancellation: Start error %v does not wrap context.Canceled", err)
+	defer cancel()
+	var returned atomic.Bool
+	*hook = func(ctx context.Context) error {
+		cancel()
+		defer returned.Store(true)
+		// The hook's own error is expected here; a failed cleanup is not.
+		if original(ctx) != nil {
+			return context.Canceled
+		}
+		return nil
 	}
-	if err := k.Shutdown(context.Background()); err != nil {
-		r.Errorf("Cancellation: Shutdown: %v", err)
+	k, err := kernel.New(withRequirements(bundle), kernel.Options{StopTimeout: returnTimeout})
+	if err != nil {
+		return // the lifecycle check reports it
+	}
+	err = k.Start(ctx)
+	if !returned.Load() {
+		r.Errorf("Cancellation: %s hook did not return within %s of being cancelled", name, returnTimeout)
+		return
+	}
+	var hookErr *kernel.HookError
+	if !errors.As(err, &hookErr) || !errors.Is(err, context.Canceled) {
+		r.Errorf("Cancellation: %s: Start error %v does not wrap context.Canceled", name, err)
+		return
+	}
+	if joined, ok := err.(interface{ Unwrap() []error }); ok && len(joined.Unwrap()) > 1 {
+		r.Errorf("Cancellation: cleanup after cancelling the %s hook: %v", name, errors.Join(joined.Unwrap()[1:]...))
 	}
 }
 

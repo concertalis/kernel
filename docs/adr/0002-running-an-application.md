@@ -126,6 +126,11 @@ The zero timeout values are replaced by defaults: 30 seconds to start, 30
 seconds to drain and 10 seconds per stop or close hook. A negative timeout means
 no deadline beyond the context the caller supplied.
 
+`StopTimeout` is also the grace period for a hook that is still running when
+starting or draining runs out of time (sections 5 and 8). With a negative
+`StopTimeout` that wait has no limit either, so a hook that never returns blocks
+the kernel.
+
 ### 2. Phase transition model
 
 The phases keep the numeric order from ADR 0001:
@@ -137,12 +142,16 @@ against concurrent reads.
 |---|---|
 | After `New` succeeds | `ValidateGraph` |
 | Running `Instantiate` hooks | `Instantiate` |
-| Running `Start` hooks | `Start` |
-| Running `Ready` hooks, then serving | `Ready` |
+| Running `Start` hooks, then `Ready` hooks | `Start` |
+| After every `Ready` hook has passed, while serving | `Ready` |
 | `Shutdown`: drain hooks and waiting for `Serve` | `Drain` |
 | `Shutdown`: `Stop` and `Close` hooks | `Stop` |
 | Start failure: unwinding `Stop` and `Close` hooks | `Stop` |
 | After a clean or failed stop, and after a failed `Start` | `Stop` |
+
+A health check may use `Phase() == Ready`, so the kernel does not report it while
+a `Ready` hook can still fail. A failed `Ready` hook is still reported as
+`HookError{Phase: Ready}`.
 
 `Construct` remains a vocabulary value for the caller's own construction step;
 the kernel is created already past it. There is no separate `Close` phase: a
@@ -209,9 +218,16 @@ active. Only active bundles are planned, validated and started.
 hook counts as success. The context passed to `Start` and `StartTimeout`
 together bound the whole start: a positive `StartTimeout` derives a timeout
 context, zero means 30 seconds and negative leaves only the caller's context.
-The context is checked before and between hooks, and every hook is awaited
-alongside it so a hook that ignores its context cannot hold `Start` past the
-deadline.
+The context is checked before and after every hook. It ends when `Start` returns,
+so work that continues afterwards belongs in `Serve`.
+
+A hook that is running when the context ends gets up to `StopTimeout` to return
+before the unwind begins, so it can roll back while the bundles it requires are
+still open. If it succeeds in that time, its bundle counts as instantiated or
+started and is unwound like the others; `Start` still fails. If it returns an
+error of its own, that error is joined with the context's. A hook that has not
+returned by then is abandoned: the unwind goes ahead, and anything the hook
+acquires later is not released.
 
 If a hook fails (a returned error or cancellation/timeout of the start
 context), later hooks do not run and the kernel unwinds:
@@ -253,19 +269,25 @@ goroutine with a serve context that `StartTimeout` does not govern and that
 it waits until one of three things happens:
 
 - the context passed to `Run` is cancelled: a normal stop;
-- any `Serve` hook returns an error: the error is included in `Run`'s result
-  as `HookError{Phase: Ready, Bundle: id, Err: err}`;
+- any `Serve` hook returns an error;
 - all `Serve` hooks have returned: a console command can end the program this
   way, and if all returned nil the stop is clean.
 
 With no `Serve` hooks, `Run` waits for its context. When it stops waiting,
 `Run` calls `Shutdown` with a context that is not already cancelled
 (`context.WithoutCancel` of its context), so the configured deadlines govern
-shutdown. A cancelled `Run` context returns nil when shutdown is clean. When
-`Run` stops for a `Serve` error or all-`Serve`-returned, it returns
-`errors.Join(the Serve error if any, shutdown errors)`. Serve hooks returning
-errors while shutdown is cancelling them are not reported as shutdown failures;
-shutdown only reports hook failures and timeouts it observes.
+shutdown. `Run` returns the result of `Shutdown`, which is nil when a cancelled
+`Run` context leads to a clean stop. A context cancelled while `Start` is still
+running is a failed start, and `Run` returns that error.
+
+`Shutdown` reports every `Serve` failure as
+`HookError{Phase: Ready, Bundle: id, Err: err}`, whether it happened before or
+during the shutdown and whether the application uses `Run` or calls `Start` and
+`Shutdown` itself. The one exception is an error that says nothing beyond
+`context.Canceled` from a hook the kernel has cancelled, because that is how a
+hook reports that it stopped as asked. `Serve` therefore returns nil or its
+context's error when it was asked to stop. A server that a `Drain` hook shuts down
+must not pass on `http.ErrServerClosed`; the kernel does not know that value.
 
 ### 8. Stopping, timeouts and concurrency
 
@@ -281,16 +303,34 @@ covers the `Drain` hooks and the wait for `Serve` hooks together as one shared
 deadline; zero means 30 seconds and negative adds no drain deadline. `StopTimeout`
 applies separately to each `Stop` and each `Close` hook, with a fresh context
 per hook, so one slow hook cannot consume another's budget; zero means 10
-seconds and negative adds no per-hook deadline. The context passed to `Shutdown`
-continues to bound both phases.
+seconds and negative adds no per-hook deadline.
 
-Go cannot end a hook that ignores its context. When a deadline passes, the
-kernel stops waiting for that hook, records
-`HookError{Phase: <current phase>, Bundle: id, Err: context.DeadlineExceeded}`
-for that bundle and carries on. A `Serve` hook still running when the drain
-deadline passes is recorded the same way with phase `Drain`. The abandoned
-goroutine may still be running after `Shutdown` returns; the kernel does not
-wait for it again. Panics in hooks are not recovered.
+The context passed to `Shutdown` limits draining only. `Stop` and `Close` hooks
+get its values but not its cancellation, because a caller that is out of time
+still has to release what it holds. Every `Stop` and `Close` hook therefore runs
+even when that context is already cancelled, and `Shutdown` can take longer than
+the caller's deadline.
+
+When the drain deadline passes or that context ends:
+
+1. Every `Drain` hook that has not been called is called at once, with the ended
+   context and without waiting for one before calling the next. A slow bundle
+   cannot keep the others from being told to stop accepting work.
+2. The `Serve` contexts are cancelled.
+3. All hooks still running share one period of up to `StopTimeout` to return.
+   Draining therefore ends within `DrainTimeout` plus `StopTimeout`, however many
+   hooks are stuck.
+
+A hook that was running when the deadline passed is recorded as
+`HookError{Phase: Drain, Bundle: id, Err: context.DeadlineExceeded}` (or
+`context.Canceled`), joined with its own error if it returns a different one. A
+hook that was first called or cancelled at the deadline is recorded only if it
+fails or does not return.
+
+Go cannot end a hook that ignores its context. The kernel stops waiting for it,
+records the context's error for that bundle and carries on. The abandoned
+goroutine may still be running after `Shutdown` returns; the kernel does not wait
+for it again. Panics in hooks are not recovered.
 
 Lifecycle rules:
 
@@ -321,7 +361,7 @@ func main() {
 	if err != nil {
 		log.Fatal(err)
 	}
-	if err := k.Run(ctx); err != nil && !errors.Is(err, context.Canceled) {
+	if err := k.Run(ctx); err != nil {
 		log.Fatal(err)
 	}
 }
@@ -374,7 +414,8 @@ A kernel can now build, start, serve and stop an application while keeping the
 v0.1.0 phase and planning contract. Every startup and shutdown failure keeps its
 original error for `errors.Is` and `errors.As`, and every deadline is explicit.
 The cost is honest limits: a hook that ignores its context can leave a goroutine
-running after the kernel has reported a deadline, and validation of combined
+running after the kernel has reported a deadline, a stop can outlast the caller's
+deadline by the time the remaining hooks need, and validation of combined
 settings reports only the first `config.Schema.Validate` error.
 
 ## Validation

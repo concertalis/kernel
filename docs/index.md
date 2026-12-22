@@ -37,7 +37,8 @@ the application.
   goroutine. `Shutdown` drains in reverse order, cancels and waits for
   `Serve`, then stops and closes in reverse order. Zero timeouts default to
   30 seconds to start, 30 seconds to drain and 10 seconds per stop hook; negative
-  values add no deadline.
+  values add no deadline. `Stop` and `Close` hooks always run, and every `Serve`
+  failure is reported.
 - **Phases are fixed.** Construct, validate the graph, instantiate, start hooks,
   ready, drain, stop. Hooks run in dependency order on the way up and reverse
   order on the way down.

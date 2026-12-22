@@ -41,8 +41,8 @@ func TestStartTimeoutDefault(t *testing.T) {
 		if !errors.As(err, &hookErr) || hookErr.Phase != Start || hookErr.Bundle != "app.a" {
 			t.Errorf("Start error %v is not a start HookError for app.a", err)
 		}
-		if elapsed != 30*time.Second {
-			t.Errorf("Start timeout elapsed: got %s, want 30s", elapsed)
+		if elapsed != 40*time.Second {
+			t.Errorf("Start timeout elapsed: got %s, want 30s and 10s for the hook to return", elapsed)
 		}
 		if !closeRan {
 			t.Error("Close hook did not run after start timeout")
@@ -65,7 +65,7 @@ func TestStartTimeoutCustom(t *testing.T) {
 				close(finished)
 				return nil
 			}},
-		}}, Options{StartTimeout: 5 * time.Second})
+		}}, Options{StartTimeout: 5 * time.Second, StopTimeout: 2 * time.Second})
 		if err != nil {
 			t.Fatalf("New: %v", err)
 		}
@@ -74,8 +74,8 @@ func TestStartTimeoutCustom(t *testing.T) {
 		if !errors.Is(err, context.DeadlineExceeded) {
 			t.Fatalf("Start: got %v, want DeadlineExceeded", err)
 		}
-		if elapsed := time.Since(started); elapsed != 5*time.Second {
-			t.Errorf("Start timeout elapsed: got %s, want 5s", elapsed)
+		if elapsed := time.Since(started); elapsed != 7*time.Second {
+			t.Errorf("Start timeout elapsed: got %s, want 7s", elapsed)
 		}
 		select {
 		case <-finished:
@@ -208,7 +208,7 @@ func TestDrainAfterDeadline(t *testing.T) {
 				},
 				Close: func(context.Context) error { closeRan = true; return nil },
 			},
-		}}, Options{DrainTimeout: 10 * time.Second})
+		}}, Options{DrainTimeout: 10 * time.Second, StopTimeout: 2 * time.Second})
 		if err != nil {
 			t.Fatalf("New: %v", err)
 		}
@@ -220,8 +220,8 @@ func TestDrainAfterDeadline(t *testing.T) {
 		if !errors.Is(err, context.DeadlineExceeded) {
 			t.Fatalf("Shutdown: got %v, want DeadlineExceeded", err)
 		}
-		if elapsed := time.Since(started); elapsed != 10*time.Second {
-			t.Errorf("Shutdown elapsed: got %s, want 10s", elapsed)
+		if elapsed := time.Since(started); elapsed != 12*time.Second {
+			t.Errorf("Shutdown elapsed: got %s, want 12s", elapsed)
 		}
 		if !closeRan {
 			t.Error("Close hook did not run after drain deadline")
@@ -250,7 +250,7 @@ func TestDrainHookIgnoresContext(t *testing.T) {
 				},
 				Close: func(context.Context) error { closeRan = true; return nil },
 			},
-		}}, Options{DrainTimeout: 5 * time.Second})
+		}}, Options{DrainTimeout: 5 * time.Second, StopTimeout: 2 * time.Second})
 		if err != nil {
 			t.Fatalf("New: %v", err)
 		}
@@ -262,8 +262,8 @@ func TestDrainHookIgnoresContext(t *testing.T) {
 		if !errors.Is(err, context.DeadlineExceeded) {
 			t.Fatalf("Shutdown: got %v, want DeadlineExceeded", err)
 		}
-		if elapsed := time.Since(started); elapsed != 5*time.Second {
-			t.Errorf("Shutdown elapsed: got %s, want 5s", elapsed)
+		if elapsed := time.Since(started); elapsed != 7*time.Second {
+			t.Errorf("Shutdown elapsed: got %s, want 7s", elapsed)
 		}
 		if !closeRan {
 			t.Error("Close hook did not run after an ignoring drain hook")
@@ -294,8 +294,8 @@ func TestDrainTimeoutDefault(t *testing.T) {
 		if !errors.Is(err, context.DeadlineExceeded) {
 			t.Fatalf("Shutdown: got %v, want DeadlineExceeded", err)
 		}
-		if elapsed := time.Since(started); elapsed != 30*time.Second {
-			t.Errorf("Shutdown elapsed: got %s, want 30s", elapsed)
+		if elapsed := time.Since(started); elapsed != 40*time.Second {
+			t.Errorf("Shutdown elapsed: got %s, want 30s and 10s for the hook to return", elapsed)
 		}
 		close(release)
 		synctest.Wait()
@@ -319,7 +319,7 @@ func TestDrainCoversServeWait(t *testing.T) {
 				},
 				Close: func(context.Context) error { closeRan = true; return nil },
 			},
-		}}, Options{DrainTimeout: 10 * time.Second})
+		}}, Options{DrainTimeout: 10 * time.Second, StopTimeout: 2 * time.Second})
 		if err != nil {
 			t.Fatalf("New: %v", err)
 		}
@@ -336,8 +336,8 @@ func TestDrainCoversServeWait(t *testing.T) {
 		if !errors.As(err, &hookErr) || hookErr.Phase != Drain || hookErr.Bundle != "app.a" {
 			t.Errorf("Shutdown error %v is not a drain HookError for app.a", err)
 		}
-		if elapsed := time.Since(started); elapsed != 10*time.Second {
-			t.Errorf("Shutdown elapsed: got %s, want 10s (drain and Serve share one deadline)", elapsed)
+		if elapsed := time.Since(started); elapsed != 12*time.Second {
+			t.Errorf("Shutdown elapsed: got %s, want 12s (drain and Serve share one deadline)", elapsed)
 		}
 		if !closeRan {
 			t.Error("Close hook did not run after the drain deadline")

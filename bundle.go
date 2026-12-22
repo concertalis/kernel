@@ -17,6 +17,16 @@ import (
 type HookFunc func(context.Context) error
 
 // Hooks are the lifecycle hooks a bundle may declare.
+//
+// Instantiate, Start and Ready run in dependency order; Drain, Stop and Close in
+// reverse order. A hook should return soon after its context ends. The context of
+// Instantiate, Start and Ready ends when Start returns, so work that continues
+// afterwards belongs in Serve.
+//
+// Serve runs until its context is cancelled or its work is done. It returns nil
+// or the context's error when it was asked to stop; the kernel reports anything
+// else as a failure. A server that Drain shuts down should therefore not pass on
+// http.ErrServerClosed.
 type Hooks struct {
 	Instantiate, Start, Ready, Serve, Drain, Stop, Close HookFunc
 }
@@ -84,7 +94,12 @@ func validID(id string) bool {
 }
 
 // Options selects roles and sets lifecycle deadlines. A zero timeout uses the
-// documented default; a negative timeout adds no deadline.
+// documented default: 30 seconds to start, 30 seconds to drain and 10 seconds
+// for each Stop or Close hook. A negative timeout adds no deadline.
+//
+// StopTimeout is also how long the kernel waits for hooks that are still running
+// when starting or draining runs out of time. If it is negative, a hook that
+// never returns blocks the kernel.
 type Options struct {
 	Roles                                   []Role // empty: all roles
 	StartTimeout, DrainTimeout, StopTimeout time.Duration
@@ -104,9 +119,7 @@ type Kernel struct {
 	startDone    chan struct{}
 	shutdownDone chan struct{}
 	shutdownErr  error
-	serveEntries []serveEntry
-	serveResults chan serveResult
-	serveExited  chan string
+	serving      []*serveRun
 }
 
 // New checks every bundle, plans the active graph, validates the combined

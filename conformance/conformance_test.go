@@ -7,6 +7,8 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"testing/synctest"
+	"time"
 
 	"github.com/concertalis/kernel"
 	"github.com/concertalis/kernel/conformance"
@@ -58,6 +60,48 @@ func TestConformanceReportsBadBundle(t *testing.T) {
 			t.Errorf("failures do not report the start failure: %s", joined)
 		}
 	})
+}
+
+func TestConformanceReportsHookIgnoringCancellation(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		report := &conformance.Report{}
+		conformance.All(report, func() kernel.Bundle {
+			return kernel.Bundle{
+				ID: "app.stubborn",
+				Hooks: kernel.Hooks{
+					Start: func(context.Context) error { time.Sleep(20 * time.Second); return nil },
+				},
+			}
+		})
+		if len(report.Failures) != 1 || !strings.Contains(report.Failures[0], "Start hook did not return") {
+			t.Errorf("failures = %q, want one naming the Start hook", report.Failures)
+		}
+		time.Sleep(time.Minute)
+	})
+}
+
+func TestConformanceReportsFailedCleanupAfterCancellation(t *testing.T) {
+	t.Parallel()
+
+	report := &conformance.Report{}
+	conformance.All(report, func() kernel.Bundle {
+		ready := false
+		return kernel.Bundle{
+			ID: "app.leaky",
+			Hooks: kernel.Hooks{
+				Ready: func(ctx context.Context) error { ready = ctx.Err() == nil; return ctx.Err() },
+				Close: func(context.Context) error {
+					if !ready {
+						return errors.New("close needs a ready bundle")
+					}
+					return nil
+				},
+			},
+		}
+	})
+	if len(report.Failures) != 1 || !strings.Contains(report.Failures[0], "close needs a ready bundle") {
+		t.Errorf("failures = %q, want one naming the Close failure", report.Failures)
+	}
 }
 
 func writeModule(t *testing.T, content string) string {

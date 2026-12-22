@@ -21,6 +21,11 @@ to [Semantic Versioning](https://semver.org/).
   joined `HookError` values, drain and stop in reverse order, and apply the
   documented start, drain and per-stop-hook deadlines. `Phase` reports the
   current lifecycle step, and concurrent `Shutdown` calls share one result.
+- Every `Stop` and `Close` hook runs even when the context passed to `Shutdown`
+  has ended, every `Drain` hook is called even after the drain deadline, and every
+  `Serve` failure is part of the result of `Shutdown` and `Run`. A hook that is
+  still running when starting or draining runs out of time gets up to
+  `StopTimeout` to return.
 - Role selection (`RoleHTTP`, `RoleWorker`, `RoleScheduler`, `RoleConsole`)
   activates bundles by `Options.Roles`, reports an active bundle requiring an
   inactive one as `InactiveRequirement`, and reports a selected role no bundle
@@ -28,7 +33,8 @@ to [Semantic Versioning](https://semver.org/).
 - Checked examples for `Plan`, `New`, `Kernel.Order`, `Kernel.Phase`,
   `Kernel.Start`, `Kernel.Shutdown`, `Kernel.Run` and role selection.
 - The `conformance` package checks that a fresh bundle validates, starts and
-  stops cleanly, tolerates cancellation during `Start` and runs no hook in
+  stops cleanly, returns and cleans up when `Start` is cancelled during
+  `Instantiate`, `Start` or `Ready`, and runs no hook in
   `New`, and `FrameworkFree` rejects a module that names the framework
   distribution.
 - The `descriptor` package exports one `bundle` node per declaration with

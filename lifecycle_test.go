@@ -127,7 +127,7 @@ func TestStartAndShutdownOrderAndPhases(t *testing.T) {
 		wantNonServe := []string{
 			"app.a:instantiate:instantiate", "app.b:instantiate:instantiate", "app.c:instantiate:instantiate",
 			"app.a:start:start", "app.b:start:start", "app.c:start:start",
-			"app.a:ready:ready", "app.b:ready:ready", "app.c:ready:ready",
+			"app.a:ready:start", "app.b:ready:start", "app.c:ready:start",
 			"app.c:drain:drain", "app.b:drain:drain", "app.a:drain:drain",
 			"app.c:stop:stop", "app.b:stop:stop", "app.a:stop:stop",
 			"app.c:close:stop", "app.b:close:stop", "app.a:close:stop",

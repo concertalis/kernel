@@ -42,6 +42,22 @@ hooks, then runs `Stop` and `Close` in reverse order. `Run` does both and ends
 when its context is cancelled, a `Serve` hook fails or every `Serve` hook
 returns.
 
+A hook should return soon after its context ends. Every `Stop` and `Close` hook
+runs, even if the context given to `Shutdown` has already ended, so stopping can
+take longer than the caller's deadline. `Serve` returns nil when it was asked to
+stop; any other error is reported. If a `Drain` hook shuts down an `http.Server`,
+drop the error that says so:
+
+```go
+Serve: func(context.Context) error {
+	if err := server.ListenAndServe(); !errors.Is(err, http.ErrServerClosed) {
+		return err
+	}
+	return nil
+},
+Drain: func(ctx context.Context) error { return server.Shutdown(ctx) },
+```
+
 `Options.Roles` selects active bundles: empty selects every role, and a bundle
 with no roles is active in every selection. An active bundle that requires an
 inactive one is a problem, not a reason to start it, and a selected role that no
