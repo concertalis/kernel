@@ -41,6 +41,11 @@ the application.
 - **Phases are fixed.** Construct, validate the graph, instantiate, start hooks,
   ready, drain, stop. Hooks run in dependency order on the way up and reverse
   order on the way down.
+- **Examples and conformance come with it.** Runnable examples cover `Plan`,
+  `New`, the lifecycle methods, `Run` with a signal-aware context and role
+  selection. `conformance.All` checks a bundle validates, starts and stops
+  cleanly, tolerates cancellation during start and runs no hook in `New`; it
+  supplies no-op placeholder bundles for the bundle's requirements.
 
 ## From bundles to a phase order
 

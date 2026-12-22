@@ -10,7 +10,10 @@ v0.1.0 published the public contract in [ADR 0001](docs/adr/0001-public-contract
 The unreleased tree implements planning, `New`, role selection and the lifecycle
 in [ADR 0002](docs/adr/0002-running-an-application.md) (Proposed): `Start`,
 `Shutdown` and `Run` run hooks in dependency order, unwind a failed start in
-reverse order, serve in goroutines and stop with configurable deadlines.
+reverse order, serve in goroutines and stop with configurable deadlines. The
+module also ships runnable examples and a `conformance` package that checks a
+bundle validates, starts and stops cleanly, tolerates cancellation during start
+and runs no hook in `New`.
 
 ## Module
 
@@ -44,6 +47,21 @@ inactive one is a problem, not a reason to start it, and a selected role that no
 bundle declares is a problem too. The executable owns signal handling and passes
 a signal-aware context to `Run`; the kernel package does not import
 `os/signal`.
+
+## Conformance
+
+Bundle authors can run the reusable checks from their own tests:
+
+```go
+func TestBundleConforms(t *testing.T) {
+	conformance.All(t, func() kernel.Bundle {
+		return myBundle()
+	})
+}
+```
+
+`conformance.FrameworkFree` checks that a module does not depend on the
+framework distribution.
 
 ## Place in the ecosystem
 

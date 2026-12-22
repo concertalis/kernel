@@ -25,6 +25,12 @@ to [Semantic Versioning](https://semver.org/).
   activates bundles by `Options.Roles`, reports an active bundle requiring an
   inactive one as `InactiveRequirement`, and reports a selected role no bundle
   declares as `UnknownRole`. The root package does not import `os/signal`.
+- Checked examples for `Plan`, `New`, `Kernel.Order`, `Kernel.Phase`,
+  `Kernel.Start`, `Kernel.Shutdown`, `Kernel.Run` and role selection.
+- The `conformance` package checks that a fresh bundle validates, starts and
+  stops cleanly, tolerates cancellation during `Start` and runs no hook in
+  `New`, and `FrameworkFree` rejects a module that names the framework
+  distribution.
 
 ## [0.1.0] - 2026-12-03
 
