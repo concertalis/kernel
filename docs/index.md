@@ -1,29 +1,32 @@
 # Application lifecycle and bundle ordering for Go
 
 Kernel is a Go library for application authors who need a start order that two
-runs of the same graph agree on. It declares bundles and their requirements,
-plans a total order that refuses duplicate IDs, unknown requirements and cycles,
-and names the lifecycle phases a runner will execute.
+runs of the same graph agree on. Bundles declare their requirements, services,
+settings and roles; kernel plans a total order and refuses duplicate IDs,
+unknown requirements, cycles and invalid combined declarations.
 
-> **Status: v0.1.0, contract only.** The v0.1.0 surface is fixed by the
-> [public contract ADR](adr/0001-public-contract.md) and compiled in
-> `internal/probe`; no implementation ships with the release yet.
+> **Status:** v0.1.0 published the contract in the
+> [public contract ADR](adr/0001-public-contract.md). The unreleased tree
+> implements planning and `New`; the runner in
+> [ADR 0002](adr/0002-running-an-application.md) (Proposed) is not implemented
+> yet.
 
 ## What it does
 
-- **Bundles declare themselves.** A stable ID plus the IDs it requires. A
-  duplicate ID, an unknown requirement or a cycle is a build error, reported as a
-  value with every problem at once.
+- **Bundles declare themselves.** A stable ID, the IDs it requires, optional
+  roles, services, settings, contributions and hooks. A duplicate ID, an unknown
+  requirement or a cycle is a build error, reported as a value with every
+  problem at once.
 - **The plan is deterministic.** Ready bundles start in lexical order, so two
   runs of the same graph produce the same sequence.
+- **New checks everything without side effects.** `New` copies all received
+  slices, validates the combined services with `container.Validate` and the
+  combined settings with `config.Schema.Validate`, runs no hook, calls no
+  constructor and reads no configuration. It returns every problem, sorted
+  deterministically.
 - **Phases are fixed.** Construct, validate the graph, instantiate, start hooks,
   ready, drain, stop. Hooks run in dependency order on the way up and reverse
   order on the way down.
-- **Failure unwinds.** A partial start stops what already started, in reverse, and
-  returns the aggregated errors rather than the first one.
-
-The runner that executes a plan is a later milestone. v0.1.0 publishes the phase
-vocabulary and the ordering rules so a bundle author can test against them now.
 
 ## From bundles to a phase order
 
@@ -51,8 +54,8 @@ flowchart TD
 github.com/concertalis/kernel
 ```
 
-Ecosystem dependencies: `contracts`, `container`, `config`. None is published yet,
-so v0.1.0 has no `require` line and the probe keeps its shapes locally.
+Ecosystem dependencies: `contracts` v0.1.0, `container` v0.2.0 and
+`config` v0.2.0.
 
 ## Development
 

@@ -6,6 +6,17 @@ to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- [ADR 0002](docs/adr/0002-running-an-application.md) proposes the contract for
+  running an application: hooks, start order, unwind, serving, stopping, roles
+  and deadlines.
+- Planning, phases, problems and `Bundle.Validate` moved into the root
+  `kernel` package, and the prototype `internal/probe` package is removed.
+- `New` copies bundle and option declarations, plans the active graph, validates
+  combined container services and configuration settings, and returns every
+  problem deterministically without running a hook.
+
 ## [0.1.0] - 2026-12-03
 
 ### Added

@@ -1,0 +1,6 @@
+github.com/concertalis/config v0.2.0 h1:yTL7SF5RF9wNg0M7z/mgfZ0oibuOqsqn2IsJ8y7n3uQ=
+github.com/concertalis/config v0.2.0/go.mod h1:g5xtkx+AHHyoehumKe2mJNHOfwH1GgpOnvT8Hs6nf8Y=
+github.com/concertalis/container v0.2.0 h1:Qg/WDLQOblHuiUryURi8hlr0BPv6e3U14p2S7TRaYyk=
+github.com/concertalis/container v0.2.0/go.mod h1:55GBiER4UOcURr5qoZvFhkTdJ6EU+Q5Z+wPEIhZKu8c=
+github.com/concertalis/contracts v0.1.0 h1:XZfaDl6rc5K69BIQgLa6/zx4i1qCp3evNxFG4a16E/Q=
+github.com/concertalis/contracts v0.1.0/go.mod h1:jPZCoML2wksRu1IWUFxq/8rk+S2DjmGPX68HdWju9zM=

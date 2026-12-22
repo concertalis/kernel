@@ -1,53 +1,9 @@
-package probe
+package kernel
 
 import (
 	"strings"
 	"testing"
 )
-
-func TestPhase(t *testing.T) {
-	t.Parallel()
-
-	for _, name := range []string{"construct", "validate_graph", "instantiate", "start", "ready", "drain", "stop"} {
-		phase, err := ParsePhase(name)
-		if err != nil {
-			t.Fatalf("ParsePhase(%q): %v", name, err)
-		}
-		if phase.String() != name {
-			t.Errorf("String: got %q, want %q", phase.String(), name)
-		}
-	}
-	if _, err := ParsePhase("boot"); err == nil {
-		t.Error("ParsePhase(boot): got nil, want an error")
-	}
-	if Stop <= Construct {
-		t.Error("phase order: stop must come after construct")
-	}
-}
-
-func TestBundleValidate(t *testing.T) {
-	t.Parallel()
-
-	good := Bundle{ID: "app.http", Requires: []string{"app.kernel"}}
-	if err := good.Validate(); err != nil {
-		t.Fatalf("Validate: %v", err)
-	}
-
-	for _, tc := range []struct {
-		name   string
-		bundle Bundle
-	}{
-		{"empty id", Bundle{}},
-		{"uppercase", Bundle{ID: "App.Http"}},
-		{"self requirement", Bundle{ID: "app.http", Requires: []string{"app.http"}}},
-		{"duplicate requirement", Bundle{ID: "app.http", Requires: []string{"a.b", "a.b"}}},
-		{"bad requirement", Bundle{ID: "app.http", Requires: []string{"A.B"}}},
-	} {
-		if err := tc.bundle.Validate(); err == nil {
-			t.Errorf("%s: got nil, want an error", tc.name)
-		}
-	}
-}
 
 func TestPlanOrder(t *testing.T) {
 	t.Parallel()
@@ -163,7 +119,50 @@ func TestPlanEmpty(t *testing.T) {
 	if len(order) != 0 {
 		t.Errorf("Plan(nil): got %v, want an empty order", order)
 	}
-	if got := (Problems{}).Error(); got != "" {
-		t.Errorf("Error on an empty slice: got %q, want an empty string", got)
+}
+
+func TestPlanCycleNamesEveryMember(t *testing.T) {
+	t.Parallel()
+
+	order, problems := Plan([]Bundle{
+		{ID: "app.a", Requires: []string{"app.b"}},
+		{ID: "app.b", Requires: []string{"app.c"}},
+		{ID: "app.c", Requires: []string{"app.a"}},
+		{ID: "app.solo"},
+	})
+	if order != nil {
+		t.Fatalf("Plan: got order %v, want none", order)
+	}
+	if len(problems) != 1 || problems[0].Kind != Cycle {
+		t.Fatalf("Plan: got %v, want one cycle problem", problems)
+	}
+	for _, member := range []string{"app.a", "app.b", "app.c"} {
+		if !strings.Contains(problems[0].Detail, member) {
+			t.Errorf("cycle detail %q does not name %s", problems[0].Detail, member)
+		}
+	}
+	if strings.Contains(problems[0].Detail, "app.solo") {
+		t.Errorf("cycle detail %q names a bundle that is not in the cycle", problems[0].Detail)
+	}
+}
+
+func TestPlanProblemsSortedDeterministically(t *testing.T) {
+	t.Parallel()
+
+	bundles := []Bundle{
+		{ID: "app.c", Requires: []string{"app.z"}},
+		{ID: "app.a", Requires: []string{"app.y", "app.x"}},
+	}
+	_, first := Plan(bundles)
+	_, second := Plan([]Bundle{bundles[1], bundles[0]})
+	if first.Error() != second.Error() {
+		t.Errorf("Plan problems depend on input order:\n%s\nvs\n%s", first, second)
+	}
+	for i := 1; i < len(first); i++ {
+		prev, cur := first[i-1], first[i]
+		if prev.Kind > cur.Kind || (prev.Kind == cur.Kind && prev.Bundle > cur.Bundle) ||
+			(prev.Kind == cur.Kind && prev.Bundle == cur.Bundle && prev.Detail > cur.Detail) {
+			t.Errorf("problems are not sorted at %d: %v then %v", i, prev, cur)
+		}
 	}
 }
