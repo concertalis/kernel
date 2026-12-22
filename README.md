@@ -6,9 +6,9 @@ Application lifecycle, bundles and runtime roles (HTTP, worker, scheduler, conso
 
 ## Status
 
-v0.1.0 published the public contract in [ADR 0001](docs/adr/0001-public-contract.md).
-The unreleased tree implements planning, `New`, role selection and the lifecycle
-in [ADR 0002](docs/adr/0002-running-an-application.md) (Proposed): `Start`,
+v0.2.0 implements planning ([ADR 0001](docs/adr/0001-public-contract.md)) and
+`New`, role selection and the lifecycle
+([ADR 0002](docs/adr/0002-running-an-application.md)): `Start`,
 `Shutdown` and `Run` run hooks in dependency order, unwind a failed start in
 reverse order, serve in goroutines and stop with configurable deadlines. The
 module also ships runnable examples and a `conformance` package that checks a
@@ -86,6 +86,14 @@ framework distribution.
 their schema version, source span, evidence, requirements, roles, contributions
 and opaque flag; `descriptor.JSON` renders the byte-stable wire form. Exporting
 runs no hook and validates the declared bundle graph.
+
+## What it does not do
+
+Kernel handles no signals, reads no configuration and calls no service
+constructor; your executable and your hooks do that. It does not recover panics,
+and it cannot end a hook that ignores its context: it stops waiting and reports
+the hook. A context cancelled while the application is still starting is a failed
+start, so `Run` returns an error.
 
 ## Place in the ecosystem
 

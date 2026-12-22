@@ -133,6 +133,9 @@ in the runner milestone rather than a second error type.
 
 A hook that fails is not modelled here: v0.1.0 has no hooks to run.
 
+[ADR 0002](0002-running-an-application.md) §6 replaces the plan to reuse `Problem`
+for startup failures with `HookError`, which keeps the original error.
+
 ### 6. Allowed ecosystem dependencies
 
 `contracts`, `container` and `config`, matching the specification §2 row:

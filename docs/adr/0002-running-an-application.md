@@ -1,6 +1,6 @@
 # ADR 0002: Running an application
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-22
 - **Deciders:** Phillarmonic Software
 - **Scope:** the v0.2.0 runtime of `github.com/concertalis/kernel`

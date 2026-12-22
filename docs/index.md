@@ -7,10 +7,9 @@ requirements, cycles and invalid combined declarations, selects the bundles for
 the roles a binary runs, and runs the lifecycle hooks that start, serve and stop
 the application.
 
-> **Status:** v0.1.0 published the contract in the
-> [public contract ADR](adr/0001-public-contract.md). The unreleased tree
-> implements planning, `New`, role selection and the lifecycle in
-> [ADR 0002](adr/0002-running-an-application.md) (Proposed).
+> **Status: v0.2.0.** The library implements planning
+> ([ADR 0001](adr/0001-public-contract.md)) and `New`, role selection and the
+> lifecycle ([ADR 0002](adr/0002-running-an-application.md)).
 
 ## What it does
 

@@ -6,9 +6,11 @@ to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-22
+
 ### Added
 
-- [ADR 0002](docs/adr/0002-running-an-application.md) proposes the contract for
+- [ADR 0002](docs/adr/0002-running-an-application.md) sets the contract for
   running an application: hooks, start order, unwind, serving, stopping, roles
   and deadlines.
 - Planning, phases, problems and `Bundle.Validate` moved into the root
