@@ -7,18 +7,36 @@ Application lifecycle, bundles and runtime roles (HTTP, worker, scheduler, conso
 ## Status
 
 v0.1.0 published the public contract in [ADR 0001](docs/adr/0001-public-contract.md).
-The unreleased tree now implements planning and `New` in the root `kernel`
-package: bundles declare their requirements, services, settings and roles, and
-`New` copies the declarations, validates the combined graph and returns every
-problem. Starting, serving and stopping hooks are specified in
-[ADR 0002](docs/adr/0002-running-an-application.md) (Proposed) and are not
-implemented yet.
+The unreleased tree implements planning, `New`, and the lifecycle in
+[ADR 0002](docs/adr/0002-running-an-application.md) (Proposed): `Start`,
+`Shutdown` and `Run` run hooks in dependency order, unwind a failed start in
+reverse order, serve in goroutines and stop with configurable deadlines.
+Role selection is not implemented yet.
 
 ## Module
 
 ```text
 github.com/concertalis/kernel
 ```
+
+## Quick start
+
+```go
+k, err := kernel.New(bundles, kernel.Options{})
+if err != nil {
+	log.Fatal(err)
+}
+if err := k.Run(ctx); err != nil {
+	log.Fatal(err)
+}
+```
+
+`New` validates the graph, services and settings without running a hook.
+`Start` runs `Instantiate`, `Start` and `Ready` hooks in dependency order and
+launches each `Serve` hook in its own goroutine. `Shutdown` drains in reverse
+order, cancels and waits for `Serve` hooks, then runs `Stop` and `Close` in
+reverse order. `Run` does both and ends when its context is cancelled, a
+`Serve` hook fails or every `Serve` hook returns.
 
 ## Place in the ecosystem
 

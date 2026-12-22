@@ -100,11 +100,18 @@ type Options struct {
 //
 //nolint:govet // fieldalignment: lifecycle state reads better together
 type Kernel struct {
-	opts    Options
-	order   []string
-	bundles map[string]Bundle
-	mu      sync.Mutex
-	phase   Phase
+	opts         Options
+	order        []string
+	bundles      map[string]Bundle
+	mu           sync.Mutex
+	phase        Phase
+	state        lifecycleState
+	startDone    chan struct{}
+	shutdownDone chan struct{}
+	shutdownErr  error
+	serveEntries []serveEntry
+	serveResults chan serveResult
+	serveExited  chan string
 }
 
 // New checks every bundle, plans the active graph, validates the combined

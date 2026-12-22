@@ -2,14 +2,15 @@
 
 Kernel is a Go library for application authors who need a start order that two
 runs of the same graph agree on. Bundles declare their requirements, services,
-settings and roles; kernel plans a total order and refuses duplicate IDs,
-unknown requirements, cycles and invalid combined declarations.
+settings and roles; kernel plans a total order, refuses duplicate IDs, unknown
+requirements, cycles and invalid combined declarations, and runs the lifecycle
+hooks that start, serve and stop the application.
 
 > **Status:** v0.1.0 published the contract in the
 > [public contract ADR](adr/0001-public-contract.md). The unreleased tree
-> implements planning and `New`; the runner in
-> [ADR 0002](adr/0002-running-an-application.md) (Proposed) is not implemented
-> yet.
+> implements planning, `New` and the lifecycle in
+> [ADR 0002](adr/0002-running-an-application.md) (Proposed). Role selection is
+> not implemented yet.
 
 ## What it does
 
@@ -24,6 +25,15 @@ unknown requirements, cycles and invalid combined declarations.
   combined settings with `config.Schema.Validate`, runs no hook, calls no
   constructor and reads no configuration. It returns every problem, sorted
   deterministically.
+- **Hooks run in order and unwind cleanly.** `Instantiate`, `Start` and
+  `Ready` run in dependency order; a failure stops the started bundles and
+  closes the instantiated bundles in reverse order and joins every failure into
+  one error that works with `errors.Is` and `errors.As`.
+- **Serving and stopping are explicit.** Each `Serve` hook runs in its own
+  goroutine. `Shutdown` drains in reverse order, cancels and waits for
+  `Serve`, then stops and closes in reverse order. Zero timeouts default to
+  30 seconds to start, 30 seconds to drain and 10 seconds per stop hook; negative
+  values add no deadline.
 - **Phases are fixed.** Construct, validate the graph, instantiate, start hooks,
   ready, drain, stop. Hooks run in dependency order on the way up and reverse
   order on the way down.

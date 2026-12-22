@@ -16,6 +16,11 @@ to [Semantic Versioning](https://semver.org/).
 - `New` copies bundle and option declarations, plans the active graph, validates
   combined container services and configuration settings, and returns every
   problem deterministically without running a hook.
+- `Start`, `Shutdown` and `Run` run `Instantiate`, `Start`, `Ready` and
+  `Serve` hooks in dependency order, unwind failures in reverse order with
+  joined `HookError` values, drain and stop in reverse order, and apply the
+  documented start, drain and per-stop-hook deadlines. `Phase` reports the
+  current lifecycle step, and concurrent `Shutdown` calls share one result.
 
 ## [0.1.0] - 2026-12-03
 
