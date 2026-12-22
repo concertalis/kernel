@@ -21,6 +21,10 @@ to [Semantic Versioning](https://semver.org/).
   joined `HookError` values, drain and stop in reverse order, and apply the
   documented start, drain and per-stop-hook deadlines. `Phase` reports the
   current lifecycle step, and concurrent `Shutdown` calls share one result.
+- Role selection (`RoleHTTP`, `RoleWorker`, `RoleScheduler`, `RoleConsole`)
+  activates bundles by `Options.Roles`, reports an active bundle requiring an
+  inactive one as `InactiveRequirement`, and reports a selected role no bundle
+  declares as `UnknownRole`. The root package does not import `os/signal`.
 
 ## [0.1.0] - 2026-12-03
 

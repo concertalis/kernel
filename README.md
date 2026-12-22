@@ -7,11 +7,10 @@ Application lifecycle, bundles and runtime roles (HTTP, worker, scheduler, conso
 ## Status
 
 v0.1.0 published the public contract in [ADR 0001](docs/adr/0001-public-contract.md).
-The unreleased tree implements planning, `New`, and the lifecycle in
-[ADR 0002](docs/adr/0002-running-an-application.md) (Proposed): `Start`,
+The unreleased tree implements planning, `New`, role selection and the lifecycle
+in [ADR 0002](docs/adr/0002-running-an-application.md) (Proposed): `Start`,
 `Shutdown` and `Run` run hooks in dependency order, unwind a failed start in
 reverse order, serve in goroutines and stop with configurable deadlines.
-Role selection is not implemented yet.
 
 ## Module
 
@@ -31,12 +30,20 @@ if err := k.Run(ctx); err != nil {
 }
 ```
 
-`New` validates the graph, services and settings without running a hook.
-`Start` runs `Instantiate`, `Start` and `Ready` hooks in dependency order and
-launches each `Serve` hook in its own goroutine. `Shutdown` drains in reverse
-order, cancels and waits for `Serve` hooks, then runs `Stop` and `Close` in
-reverse order. `Run` does both and ends when its context is cancelled, a
-`Serve` hook fails or every `Serve` hook returns.
+`New` validates the active graph, services and settings without running a hook,
+copying every declaration it receives. `Start` runs `Instantiate`, `Start` and
+`Ready` hooks in dependency order and launches each `Serve` hook in its own
+goroutine. `Shutdown` drains in reverse order, cancels and waits for `Serve`
+hooks, then runs `Stop` and `Close` in reverse order. `Run` does both and ends
+when its context is cancelled, a `Serve` hook fails or every `Serve` hook
+returns.
+
+`Options.Roles` selects active bundles: empty selects every role, and a bundle
+with no roles is active in every selection. An active bundle that requires an
+inactive one is a problem, not a reason to start it, and a selected role that no
+bundle declares is a problem too. The executable owns signal handling and passes
+a signal-aware context to `Run`; the kernel package does not import
+`os/signal`.
 
 ## Place in the ecosystem
 

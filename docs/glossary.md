@@ -2,7 +2,7 @@
 
 ## Kernel
 
-The library that plans bundle order and names the lifecycle phases of a Concertalis application.
+The library that plans bundle order, selects roles and runs the lifecycle hooks of a Concertalis application.
 
 ## Bundle
 
@@ -15,6 +15,10 @@ The dotted lower-case identifier that names a bundle and is what another bundle'
 ## Requirement
 
 A bundle ID that another bundle lists, which the plan must place earlier in the start order.
+
+## Role
+
+A named runtime role such as `http`, `worker`, `scheduler` or `console` that activates the bundles sharing it.
 
 ## Phase
 
@@ -34,4 +38,8 @@ The phase that stops accepting new work while in-flight work finishes, before ho
 
 ## Problem
 
-One named planning failure, carrying a kind, the bundle it concerns and a detail sentence.
+One named building failure, carrying a kind, the bundle it concerns and a detail sentence.
+
+## HookError
+
+A lifecycle hook failure carrying its phase, bundle and original wrapped error.

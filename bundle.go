@@ -13,11 +13,6 @@ import (
 	"github.com/concertalis/container"
 )
 
-// Role selects which bundles of one binary are active. The constants RoleHTTP,
-// RoleWorker, RoleScheduler and RoleConsole are the built-in roles; an
-// application may declare its own value.
-type Role string
-
 // HookFunc is one lifecycle hook. A nil hook counts as success.
 type HookFunc func(context.Context) error
 
@@ -122,8 +117,7 @@ func New(bundles []Bundle, opts Options) (*Kernel, error) {
 	copiedOpts := opts
 	copiedOpts.Roles = slices.Clone(opts.Roles)
 
-	// All bundles are active until role selection is applied by role.go.
-	active := copied
+	active := selectActive(copied, copiedOpts.Roles)
 	declared := make(map[string]struct{}, len(copied))
 	for _, bundle := range copied {
 		if bundle.Validate() == nil {
@@ -134,6 +128,7 @@ func New(bundles []Bundle, opts Options) (*Kernel, error) {
 	var problems Problems
 	order, planningProblems := planWithDeclared(active, declared)
 	problems = append(problems, planningProblems...)
+	problems = append(problems, roleProblems(copied, copiedOpts.Roles)...)
 	problems = append(problems, serviceProblems(active)...)
 	problems = append(problems, settingProblems(active)...)
 	if len(problems) > 0 {

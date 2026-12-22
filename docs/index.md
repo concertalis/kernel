@@ -3,14 +3,14 @@
 Kernel is a Go library for application authors who need a start order that two
 runs of the same graph agree on. Bundles declare their requirements, services,
 settings and roles; kernel plans a total order, refuses duplicate IDs, unknown
-requirements, cycles and invalid combined declarations, and runs the lifecycle
-hooks that start, serve and stop the application.
+requirements, cycles and invalid combined declarations, selects the bundles for
+the roles a binary runs, and runs the lifecycle hooks that start, serve and stop
+the application.
 
 > **Status:** v0.1.0 published the contract in the
 > [public contract ADR](adr/0001-public-contract.md). The unreleased tree
-> implements planning, `New` and the lifecycle in
-> [ADR 0002](adr/0002-running-an-application.md) (Proposed). Role selection is
-> not implemented yet.
+> implements planning, `New`, role selection and the lifecycle in
+> [ADR 0002](adr/0002-running-an-application.md) (Proposed).
 
 ## What it does
 
@@ -25,6 +25,10 @@ hooks that start, serve and stop the application.
   combined settings with `config.Schema.Validate`, runs no hook, calls no
   constructor and reads no configuration. It returns every problem, sorted
   deterministically.
+- **Roles select one binary's bundles.** `Options.Roles` activates bundles that
+  share a role, while a bundle with no roles stays active everywhere. An active
+  bundle requiring an inactive one is reported as an inactive requirement, and a
+  selected role no bundle declares is reported as an unknown role.
 - **Hooks run in order and unwind cleanly.** `Instantiate`, `Start` and
   `Ready` run in dependency order; a failure stops the started bundles and
   closes the instantiated bundles in reverse order and joins every failure into
