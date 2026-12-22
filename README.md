@@ -13,7 +13,8 @@ in [ADR 0002](docs/adr/0002-running-an-application.md) (Proposed): `Start`,
 reverse order, serve in goroutines and stop with configurable deadlines. The
 module also ships runnable examples and a `conformance` package that checks a
 bundle validates, starts and stops cleanly, tolerates cancellation during start
-and runs no hook in `New`.
+and runs no hook in `New`. The `descriptor` package exports bundle nodes for
+the intelligence graph with byte-stable JSON.
 
 ## Module
 
@@ -62,6 +63,13 @@ func TestBundleConforms(t *testing.T) {
 
 `conformance.FrameworkFree` checks that a module does not depend on the
 framework distribution.
+
+## Descriptors
+
+`descriptor.Export` turns bundle declarations into `bundle:<id>` nodes with
+their schema version, source span, evidence, requirements, roles, contributions
+and opaque flag; `descriptor.JSON` renders the byte-stable wire form. Exporting
+runs no hook and validates the declared bundle graph.
 
 ## Place in the ecosystem
 

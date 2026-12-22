@@ -46,6 +46,11 @@ the application.
   selection. `conformance.All` checks a bundle validates, starts and stops
   cleanly, tolerates cancellation during start and runs no hook in `New`; it
   supplies no-op placeholder bundles for the bundle's requirements.
+- **Descriptors export the bundle graph.** `descriptor.Export` writes one
+  `bundle` node per declaration with a `bundle:<id>` ID, schema version, span,
+  evidence, module version, revision, sorted requirements, roles,
+  contributions and the opaque flag, validating the declared graph. The JSON
+  form is byte-stable and runs no hook.
 
 ## From bundles to a phase order
 

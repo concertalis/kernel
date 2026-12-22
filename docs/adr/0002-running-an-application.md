@@ -327,24 +327,34 @@ func main() {
 }
 ```
 
-### 10. Bundle descriptor contract (planned)
+### 10. Bundle descriptor contract
 
-The descriptor package, following `config/descriptor`, exports one `bundle`
+The `descriptor` package, following `config/descriptor`, exports one `bundle`
 node per bundle for the intelligence graph. The node kind literal is `bundle`,
 copied as a pinned string constant rather than imported from `intelligence`
-(which kernel must not depend on), with a cross-check test keeping the copy
-honest. Each descriptor carries:
+(which kernel must not depend on), with a cross-check test against the
+intelligence ADR and sibling schema keeping the copy honest. Each descriptor
+carries, in fixed wire order:
 
 - the kind-prefixed string ID `bundle:<bundle-id>` (not a qualified ID);
 - schema version `1`;
 - source span, evidence category, module version and revision;
 - requirements, roles, contributions and the opaque flag.
 
-The wire form has a golden JSON fixture and is byte-stable, so a stored graph can
-be compared with a fresh export. Exporting reads declarations only: it runs no
-hook, calls no constructor and reads no configuration. This section fixes the
-cross-repository contract before the code exists; it is adjusted later only if
-the implementation requires it, with the reason recorded.
+Roles are encoded as strings, contributions as objects with `kind` and `id`,
+and requirements, roles and contributions are sorted canonically with empty
+collections written as `[]` rather than `null`, so reversing the input order
+produces identical bytes. `Export` requires a non-empty request, a non-zero
+valid source span, a valid evidence category (empty defaults to `declared`), a
+valid bundle and unique bundle IDs; it also validates the declared bundle graph
+with `kernel.Plan`, rejecting unknown requirements and cycles as
+`container.Export` validates its graph. Descriptors are sorted by ID. The wire
+form has a golden JSON fixture and is byte-stable, so a stored graph can be
+compared with a fresh export. Exporting reads declarations only: it runs no
+hook, calls no constructor and reads no configuration. This section began as the
+planned cross-repository contract; the implementation keeps the node kind, ID
+shape and fields as planned and records the collection ordering and graph
+validation choices here.
 
 ## Non-goals
 

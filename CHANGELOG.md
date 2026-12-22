@@ -31,6 +31,12 @@ to [Semantic Versioning](https://semver.org/).
   stops cleanly, tolerates cancellation during `Start` and runs no hook in
   `New`, and `FrameworkFree` rejects a module that names the framework
   distribution.
+- The `descriptor` package exports one `bundle` node per declaration with
+  `bundle:<id>` IDs, schema version `1`, source spans, evidence, module
+  versions, revisions, sorted requirements, roles and contributions, and the
+  opaque flag. `Export` validates declarations and the declared bundle graph,
+  runs no hook, and `JSON` produces byte-stable output checked against a golden
+  fixture.
 
 ## [0.1.0] - 2026-12-03
 

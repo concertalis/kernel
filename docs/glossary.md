@@ -43,3 +43,7 @@ One named building failure, carrying a kind, the bundle it concerns and a detail
 ## HookError
 
 A lifecycle hook failure carrying its phase, bundle and original wrapped error.
+
+## Descriptor
+
+An exported `bundle` node carrying the kind-prefixed bundle ID, schema version, source span, evidence, metadata and declarations for the intelligence graph.

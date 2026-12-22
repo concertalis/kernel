@@ -1,0 +1,77 @@
+[
+  {
+    "id": "bundle:app.core",
+    "kind": "bundle",
+    "name": "app.core",
+    "schema_version": 1,
+    "source_span": {
+      "file": "internal/app/bundles.go",
+      "start_line": 30,
+      "start_column": 2,
+      "end_line": 30,
+      "end_column": 24
+    },
+    "module_version": "v0.2.0",
+    "evidence": "declared",
+    "revision": "9f2c1a",
+    "requires": [],
+    "roles": [],
+    "contributions": [],
+    "opaque": false
+  },
+  {
+    "id": "bundle:app.db",
+    "kind": "bundle",
+    "name": "app.db",
+    "schema_version": 1,
+    "source_span": {
+      "file": "internal/app/bundles.go",
+      "start_line": 20,
+      "start_column": 2,
+      "end_line": 20,
+      "end_column": 24
+    },
+    "module_version": "",
+    "evidence": "verified static",
+    "revision": "9f2c1a",
+    "requires": [],
+    "roles": [],
+    "contributions": [],
+    "opaque": false
+  },
+  {
+    "id": "bundle:app.http",
+    "kind": "bundle",
+    "name": "app.http",
+    "schema_version": 1,
+    "source_span": {
+      "file": "internal/app/bundles.go",
+      "start_line": 12,
+      "start_column": 2,
+      "end_line": 12,
+      "end_column": 24
+    },
+    "module_version": "v0.2.0",
+    "evidence": "declared",
+    "revision": "9f2c1a",
+    "requires": [
+      "app.core",
+      "app.db"
+    ],
+    "roles": [
+      "http",
+      "scheduler"
+    ],
+    "contributions": [
+      {
+        "kind": "command",
+        "id": "migrate"
+      },
+      {
+        "kind": "route",
+        "id": "GET /users"
+      }
+    ],
+    "opaque": true
+  }
+]
